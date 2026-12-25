@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artifact</title>
+<meta name="claude:search" content="A family holiday bingo game. Each player gets a shuffled card and taps a square when that moment happens. Four in a row wins.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{--pine:#12382e;--snow:#f4f7f5;--berry:#b3223a;--gold:#e8b84a;--ink:#172421;--line:#c5d3cd;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pine);color:var(--snow);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:540px;margin:0 auto;padding:20px 16px 40px}
+h1{font:400 clamp(2.2rem,11vw,3.4rem)/1.05 "Young Serif",Georgia,serif;margin:0 0 6px;text-align:center}
+.sub{text-align:center;margin:0 0 16px}
+button{font:700 1rem "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer;border-radius:999px;padding:10px 18px;border:2px solid var(--gold);background:transparent;color:var(--snow)}
+button.fill{background:var(--gold);color:var(--ink)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+[hidden]{display:none!important}
+.card{background:var(--snow);border-radius:14px;padding:8px;border-top:10px solid var(--berry)}
+.head,.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.head span{font:400 1.8rem "Young Serif",Georgia,serif;color:var(--berry);text-align:center}
+.grid button{min-height:112px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;color:var(--ink);font-size:clamp(.7rem,3.1vw,.88rem);font-weight:400;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
+.grid button[aria-pressed="true"]{background:repeating-conic-gradient(var(--berry) 0 30deg,#8f1a2d 30deg 60deg);color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
+#win{background:var(--gold);color:var(--ink);text-align:center;border-radius:12px;padding:12px;margin:0 0 12px;font-weight:700}
+.ball{width:220px;height:220px;margin:8px auto;border-radius:50%;background:var(--snow);color:var(--ink);border:14px solid var(--berry);display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;font:400 1.45rem/1.2 "Young Serif",Georgia,serif}
+ol{padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;list-style:none}
+li{background:var(--snow);color:var(--ink);border-radius:6px;padding:3px 9px;font-size:.9rem}
+details{margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Artifact</h1>
+<p class="sub">Tap it when it happens. Four in a row wins.</p>
+
+<section id="play">
+<div id="win" role="status" hidden></div>
+<div class="card">
+<div class="grid" id="grid"></div>
+</div>
+<p class="sub">Card <b id="num"></b></p>
+<div class="row"><button id="clear">Clear marks</button><button id="fresh">Get a new card</button></div>
+</section>
+
+
+<details>
+<summary>How to play</summary>
+<p>Open the link and keep your own card. When something on it happens, tap the square. Tap again to undo. Four across, down or diagonal wins, so shout BINGO.</p>
+</details>
+</main>
+<script>
+const POOL=["Mom calls Juliette \u201cJulia\u201d", "Viv calls Erica \u201cBecca\u201d", "Farmer Dave says \u201cgravelly plot\u201d about MK and Jesse\u2019s house", "Kid pouts about vegetables on their plate", "Farmer Dave can\u2019t taste anything anymore", "Farmer Dave mentions book club, Dawn and Joe, breakfast club or any lil friend group", "Tarps off", "Star on house", "First person gets buzzed, any substance", "Hidden alcohol conceal", "Anyone mentions Ana, Vivian\u2019s daycare friend", "A grandparent says a kid is eating too much or too little", "HIPAA violation", "Passive aggressive comment, anyone", "Erica needs a Lactaid", "Kelley says \u201chi\u201d entering a room", "You get Adam to describe a particular bird"];
+const $=id=>document.getElementById(id);
+const KEY="dad-bingo-v2";
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const newCard=()=>({items:shuffle(POOL).slice(0,16),marks:[],num:1000+Math.floor(Math.random()*9000)});
+let s;
+try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+s=s||window.claude?.hot?.data?.s||{card:newCard()};
+window.claude?.hot?.snapshot?.(()=>({s}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const LINES=[];
+for(let i=0;i<4;i++){LINES.push([0,1,2,3].map(j=>i*4+j),[0,1,2,3].map(j=>j*4+i))}
+LINES.push([0,5,10,15],[3,6,9,12]);
+function render(){
+  const g=$("grid");g.textContent="";
+  s.card.items.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.textContent=t;
+    b.setAttribute("aria-pressed",s.card.marks.includes(i));
+    b.onclick=()=>{const m=s.card.marks,k=m.indexOf(i);k<0?m.push(i):m.splice(k,1);save();render();g.children[i].focus()};
+    g.appendChild(b);
+  });
+  const won=LINES.some(l=>l.every(i=>s.card.marks.includes(i)));
+  $("win").hidden=!won;
+  $("win").textContent=won?"BINGO! You won with card "+s.card.num+".":"";
+  $("num").textContent=s.card.num;
+}
+// two-tap confirm so a stray tap can't wipe a game
+function confirmTap(btn,fn){
+  const label=btn.textContent;let t;
+  btn.onclick=()=>{
+    if(btn.dataset.armed){clearTimeout(t);delete btn.dataset.armed;btn.textContent=label;fn();save();render()}
+    else{btn.dataset.armed=1;btn.textContent="Tap again to confirm";t=setTimeout(()=>{delete btn.dataset.armed;btn.textContent=label},3000)}
+  };
+}
+confirmTap($("clear"),()=>s.card.marks=[]);
+confirmTap($("fresh"),()=>s.card=newCard());
+save();render();
+</script>
+</body>
+</html>
